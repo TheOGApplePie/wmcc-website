@@ -23,6 +23,21 @@ export default function MasjidCampaign() {
         <h1 className="text-4xl font-bold text-white sm:text-5xl">Masjid Campaign</h1>
       </div>
       <div className="mx-auto mt-8 max-w-3xl">
+        <div className="mb-8 space-y-5 text-lg leading-relaxed">
+          <p>Assalamualaikum wa rahmatullahi wa barakatuhu.</p>
+          <p>
+            WMCC invites you to an exclusive community presentation on our Masjid
+            campaign. Join us to learn about our vision, latest progress, and
+            plans for a permanent home for Waterdown&apos;s Muslims. You will also
+            have the opportunity to meet the organizing team and get your
+            questions answered.
+          </p>
+          <p>
+            <strong>
+              Please note: Registration is limited to 1 person per household.
+            </strong>
+          </p>
+        </div>
         <CognitoForm formId="16" />
       </div>
     </main>
