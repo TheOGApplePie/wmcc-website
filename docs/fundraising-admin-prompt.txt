@@ -1,0 +1,937 @@
+Implement the approved WMCC fundraising admin prototype in wmcc-admin-dashboard.
+
+The user approved the original admin interface exactly as implemented. Treat the embedded files below as the source of truth. Start from these files verbatim. Preserve the campaign list, Edit and Preview actions, editor fields, copy, spacing, colours, responsive layout, error states, unsaved live preview, Save and Cancel behaviour, and the animated poster. Do not redesign the interface or replace controls with dashboard defaults.
+
+Read the dashboard's AGENTS.md and inspect its current routing, authentication and styling before editing. Work only in the dashboard repository. Keep the existing dashboard shell and access controls. Place the management screen at /dashboard/fundraising and its preview at /dashboard/fundraising/preview, inside the existing protected layout. Keep both development-only using the supplied server guards. Do not change permissions, navigation for production users, the website, donation processing, database or environment configuration. Do not deploy.
+
+Adapt directory paths, imports, links, query parameters and test URLs to the dashboard. Preserve the admin prop on the management route. Keep the client boundary around interactive code. The source website used Next.js 15, React 19, Tailwind 3, Zod 4 and Outfit with a sans-serif fallback. The dashboard uses Next.js 16 and Tailwind 4 with DaisyUI. Check default borders, form styles, font inheritance and utility output. Scope any compatibility styles to this feature. Preserve the approved appearance inside the dashboard shell.
+
+Use the exact original public/masjid_campaign.jpg from the accompanying archive or ../wmcc-website/public/masjid_campaign.jpg. Verify SHA-256 4a063f795e43ffa838bc87ba71535e5fe0e74220aa19cf433d848e0bfa497245. If absent, ask for that asset. Do not regenerate the poster. Keep the SVG geometry, printed labels, fill animation and reduced-motion handling intact.
+
+Keep the supplied mock repository and validation. Use only local demo data. Browser storage is origin-specific, so the dashboard editor and its preview must share the dashboard origin. A website on another port will not see these edits. Do not introduce a synchronization endpoint or connect to Supabase for campaign data. Respect the existing dashboard authentication flow.
+
+Verify the result against the original website's /dev/fundraising/admin list and open editor at desktop and mobile widths when available. Adapt and run the supplied tests, type checks and lint. Confirm immediate amount changes, animation up and down, over-goal capping, invalid input handling, template changes, draft visibility, cancel and persistence after reload. Report any unavoidable differences and unverified checks.
+
+The following source snapshot includes the original website paths. The archive also contains each source file separately. Preserve the snapshot as reference and apply only necessary integration changes to the dashboard copies.
+
+===== BEGIN src/app/dev/fundraising/Prototype.tsx =====
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { cad, type Campaign } from "../../../lib/fundraising/model";
+import { localRepository, storageKey } from "../../../lib/fundraising/local";
+import FundraisingCampaignBanner from "../../../components/fundraising/FundraisingCampaignBanner";
+import Editor from "./Editor";
+
+export default function Prototype({ admin = false }: { admin?: boolean }) {
+  const [rows, setRows] = useState<Campaign[]>();
+  const [editing, setEditing] = useState<Campaign>();
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    async function load() {
+      try {
+        setRows(await localRepository(window.localStorage).getCampaigns());
+      } catch {
+        setMessage(
+          "Cannot load demo data. Check browser storage or remove the " +
+            storageKey +
+            " entry.",
+        );
+      }
+    }
+    function sync(e: StorageEvent) {
+      if (e.key === storageKey || e.key === null) void load();
+    }
+    void load();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  const selected =
+    rows?.find(
+      (c) =>
+        c.slug === new URLSearchParams(window.location.search).get("campaign"),
+    ) ?? rows?.[0];
+  return (
+    <main className="min-h-screen bg-[#f6f4ef] px-4 py-8 text-[#15201c] [overflow-wrap:anywhere]">
+      <div className="mx-auto max-w-6xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="rounded-lg bg-[#fbf0da] px-3 py-2 text-sm font-semibold">
+            Local demo · Unverified fundraising amounts
+          </p>
+          <Link
+            className="font-semibold text-[#0b6359] underline"
+            href={admin ? "/dev/fundraising" : "/dev/fundraising/admin"}
+          >
+            {admin ? "Public preview" : "Manage campaigns"}
+          </Link>
+        </div>
+        <p role="status">{message}</p>
+        {!rows ? null : !admin ? (
+          selected?.status === "published" ? (
+            <div className="mx-auto max-w-[560px]">
+              {selected.template === "minaret-thermometer" && (
+                <>
+                  <h1 className="text-2xl font-bold">{selected.title}</h1>
+                  <p className="mb-4">{selected.description}</p>
+                </>
+              )}
+              <FundraisingCampaignBanner campaign={selected} />
+            </div>
+          ) : (
+            <p>This campaign is unpublished.</p>
+          )
+        ) : (
+          <>
+            <h1 className="text-3xl font-bold">Fundraising campaigns</h1>
+            {rows.map((c) => (
+              <section
+                key={c.id}
+                className="flex flex-wrap items-center gap-5 rounded-2xl border border-[#e7e3da] bg-white p-5"
+              >
+                <div className="mr-auto">
+                  <h2 className="text-xl font-semibold">{c.title}</h2>
+                  <span className="rounded bg-[#e4f2ef] px-2 py-1 text-sm capitalize text-[#0b6359]">
+                    {c.status}
+                  </span>
+                </div>
+                <p>
+                  {cad(c.raisedAmount)} raised of {cad(c.goalAmount)} ·{" "}
+                  {+((100 * c.raisedAmount) / c.goalAmount).toFixed(2)}%
+                </p>
+                <Link
+                  className="text-[#0b6359] underline"
+                  href={
+                    "/dev/fundraising?campaign=" + encodeURIComponent(c.slug)
+                  }
+                >
+                  Preview
+                </Link>
+                <button
+                  className="rounded-lg bg-[#0b6359] px-5 py-2 text-white"
+                  onClick={() => {
+                    setEditing(c);
+                    setMessage("");
+                  }}
+                >
+                  Edit
+                </button>
+              </section>
+            ))}
+            {editing && (
+              <Editor
+                key={editing.id}
+                initial={editing}
+                onSave={async (draft) => {
+                  const saved = await localRepository(
+                    window.localStorage,
+                  ).updateCampaign(draft);
+                  setRows(rows.map((c) => (c.id === saved.id ? saved : c)));
+                  setEditing(undefined);
+                  setMessage("Saved in this browser.");
+                }}
+                close={() => setEditing(undefined)}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}
+===== END src/app/dev/fundraising/Prototype.tsx =====
+
+===== BEGIN src/app/dev/fundraising/Editor.tsx =====
+import { useState } from "react";
+import {
+  cad,
+  campaignSchema,
+  type Campaign,
+  type Milestone,
+} from "../../../lib/fundraising/model";
+import FundraisingCampaignBanner from "../../../components/fundraising/FundraisingCampaignBanner";
+
+function Amount({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value: number;
+  change: (n: number) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={0}
+        required
+        step="0.01"
+        value={Number.isFinite(value) ? value : ""}
+        onChange={(e) => change(e.target.valueAsNumber)}
+      />
+    </label>
+  );
+}
+
+export default function Editor({
+  initial,
+  onSave,
+  close,
+}: {
+  initial: Campaign;
+  onSave: (c: Campaign) => Promise<void>;
+  close: () => void;
+}) {
+  const [draft, setDraft] = useState(initial);
+  const [preview, setPreview] = useState(initial);
+  const [error, setError] = useState("");
+  const poster = draft.template === "minaret-thermometer";
+  function update(fields: Partial<Campaign>) {
+    const next = { ...draft, ...fields };
+    setDraft(next);
+    const result = campaignSchema.safeParse(next);
+    if (result.success) {
+      setPreview(result.data);
+      setError("");
+    } else setError(result.error.issues[0].message);
+  }
+  function milestone(index: number, patch: Partial<Milestone>) {
+    update({
+      milestones: draft.milestones.map((m, i) =>
+        i === index ? { ...m, ...patch } : m,
+      ),
+    });
+  }
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <form
+        className="grid min-w-0 gap-4 rounded-2xl border bg-white p-5 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1 [&_label]:text-sm [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:p-2 [&_select]:rounded-lg [&_select]:border [&_select]:p-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const checked = campaignSchema.safeParse(draft);
+          if (!checked.success) return;
+          try {
+            await onSave(checked.data);
+          } catch (e) {
+            setError(
+              e instanceof Error ? e.message : "Could not save changes.",
+            );
+          }
+        }}
+      >
+        <h2 className="text-xl font-bold">Edit campaign</h2>
+        <label>
+          Title
+          <input
+            required
+            value={draft.title}
+            onChange={(e) => update({ title: e.target.value })}
+          />
+        </label>
+        <label>
+          Description
+          <textarea
+            className="rounded-lg border p-2"
+            value={draft.description}
+            onChange={(e) => update({ description: e.target.value })}
+          />
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <Amount
+            label="Goal (CAD)"
+            value={draft.goalAmount}
+            change={(goalAmount) => update({ goalAmount })}
+          />
+          <Amount
+            label="Amount raised (CAD)"
+            value={draft.raisedAmount}
+            change={(raisedAmount) => update({ raisedAmount })}
+          />
+          <label>
+            Status
+            <select
+              value={draft.status}
+              onChange={(e) =>
+                update({ status: e.target.value as Campaign["status"] })
+              }
+            >
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+            </select>
+          </label>
+          <label>
+            Template
+            <select
+              value={draft.template}
+              onChange={(e) =>
+                update({ template: e.target.value as Campaign["template"] })
+              }
+            >
+              <option value="minaret-thermometer">Minaret</option>
+              <option value="standard">Standard</option>
+            </select>
+          </label>
+        </div>
+        <h3 className="font-bold">Milestones</h3>
+        {poster && (
+          <p className="text-sm">
+            The artwork has three dated markers. Set the last amount to the
+            goal.
+          </p>
+        )}
+        {draft.milestones.map((m, i) => (
+          <div key={m.id} className="grid grid-cols-2 gap-3">
+            <Amount
+              label={"Milestone " + (i + 1) + " (CAD)"}
+              value={m.amount}
+              change={(amount) =>
+                milestone(i, {
+                  amount,
+                  label: Number.isFinite(amount) ? cad(amount) : "",
+                })
+              }
+            />
+            <label>
+              Label {i + 1}
+              <input
+                required
+                value={m.label}
+                onChange={(e) => milestone(i, { label: e.target.value })}
+              />
+            </label>
+            <button
+              type="button"
+              className="text-left text-sm text-red-800"
+              onClick={() =>
+                update({
+                  milestones: draft.milestones
+                    .filter((item) => item.id !== m.id)
+                    .map((item, j) => ({ ...item, order: j + 1 })),
+                })
+              }
+            >
+              Remove {i + 1}
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="text-left font-semibold text-[#0b6359]"
+          onClick={() =>
+            update({
+              milestones: [
+                ...draft.milestones,
+                {
+                  id: crypto.randomUUID(),
+                  order: draft.milestones.length + 1,
+                  amount: draft.goalAmount,
+                  label: cad(draft.goalAmount),
+                },
+              ],
+            })
+          }
+        >
+          + Add milestone
+        </button>
+        {error && (
+          <p role="alert" className="text-red-800">
+            {error}
+          </p>
+        )}
+        <div className="flex gap-4">
+          <button
+            disabled={!campaignSchema.safeParse(draft).success}
+            className="rounded-lg bg-[#0b6359] px-4 py-2 text-white disabled:opacity-50"
+          >
+            Save changes
+          </button>
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+        </div>
+      </form>
+      <aside className="min-w-0">
+        <h2 className="mb-3 font-semibold">
+          Live preview {error && "· Last valid values"}
+        </h2>
+        <FundraisingCampaignBanner campaign={preview} />
+      </aside>
+    </div>
+  );
+}
+===== END src/app/dev/fundraising/Editor.tsx =====
+
+===== BEGIN src/app/dev/fundraising/admin/page.tsx =====
+import { notFound } from "next/navigation";
+import Prototype from "../Prototype";
+export default function Page() {
+  if (process.env.NODE_ENV !== "development") notFound();
+  return <Prototype admin />;
+}
+===== END src/app/dev/fundraising/admin/page.tsx =====
+
+===== BEGIN src/app/dev/fundraising/page.tsx =====
+import { notFound } from "next/navigation";
+import Prototype from "./Prototype";
+export default function Page() {
+  if (process.env.NODE_ENV !== "development") notFound();
+  return <Prototype />;
+}
+===== END src/app/dev/fundraising/page.tsx =====
+
+===== BEGIN src/lib/fundraising/model.ts =====
+import { z } from "zod";
+
+const money = z.number().nonnegative().max(999999999999.99).multipleOf(0.01);
+export const campaignSchema = z
+  .object({
+    id: z.string().min(1),
+    slug: z.string().min(1),
+    title: z.string().trim().min(1).max(120),
+    description: z.string().max(2000),
+    currency: z.literal("CAD"),
+    goalAmount: money.positive(),
+    raisedAmount: money,
+    status: z.enum(["published", "draft"]),
+    template: z.enum(["minaret-thermometer", "standard"]),
+    milestones: z.array(
+      z.object({
+        id: z.string().trim().min(1),
+        order: z.number().int().positive(),
+        amount: money.positive(),
+        label: z.string().trim().min(1).max(24),
+      }),
+    ),
+    updatedAt: z.iso.datetime(),
+  })
+  .superRefine((c, ctx) => {
+    const error = (message: string) =>
+      ctx.addIssue({ code: "custom", message });
+    const ms = c.milestones;
+    if (new Set(ms.map((m) => m.id)).size !== ms.length)
+      error("Milestone IDs must be unique.");
+    if (
+      ms.some(
+        (m, i) =>
+          m.order !== i + 1 ||
+          m.amount > c.goalAmount ||
+          (i > 0 && m.amount <= ms[i - 1].amount),
+      )
+    )
+      error("Enter increasing milestones up to the goal.");
+    if (
+      c.template === "minaret-thermometer" &&
+      (ms.length !== 3 || ms[2].amount !== c.goalAmount)
+    )
+      error("The poster needs three milestones ending at the goal.");
+  });
+export type Campaign = z.infer<typeof campaignSchema>;
+export type Milestone = Campaign["milestones"][number];
+export function progress(amount: number, goal: number) {
+  return Number.isFinite(goal) && goal > 0 && Number.isFinite(amount)
+    ? Math.min(1, Math.max(0, amount / goal))
+    : 0;
+}
+export function reached(amount: number, threshold: number) {
+  return amount >= threshold;
+}
+const formatter = new Intl.NumberFormat("en-CA", {
+  style: "currency",
+  currency: "CAD",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+export function cad(value: number) {
+  return formatter.format(value);
+}
+===== END src/lib/fundraising/model.ts =====
+
+===== BEGIN src/lib/fundraising/local.ts =====
+import { cad, campaignSchema, type Campaign } from "./model";
+export interface FundraisingRepository {
+  getCampaigns(): Promise<Campaign[]>;
+  getCampaign(id: string): Promise<Campaign | null>;
+  updateCampaign(campaign: Campaign): Promise<Campaign>;
+}
+const seed: Campaign[] = [
+  {
+    id: "wmcc-masjid-phase-1",
+    slug: "masjid-phase-1",
+    title: "WMCC Masjid Phase 1",
+    description: "",
+    goalAmount: 1000000,
+    raisedAmount: 425000,
+    currency: "CAD",
+    status: "published",
+    template: "minaret-thermometer",
+    milestones: [300000, 600000, 1000000].map((amount, i) => ({
+      id: "milestone-" + (i + 1),
+      amount,
+      label: cad(amount),
+      order: i + 1,
+    })),
+    updatedAt: "2026-12-15T00:00:00.000Z",
+  },
+];
+export const storageKey = "wmcc:fundraising:demo:v1";
+export function localRepository(
+  storage: Pick<Storage, "getItem" | "setItem">,
+): FundraisingRepository {
+  function read() {
+    const raw = storage.getItem(storageKey);
+    return campaignSchema.array().parse(raw === null ? seed : JSON.parse(raw));
+  }
+  return {
+    async getCampaigns() {
+      return read();
+    },
+    async getCampaign(id) {
+      return read().find((c) => c.id === id) ?? null;
+    },
+    async updateCampaign(input) {
+      const all = read();
+      const index = all.findIndex((c) => c.id === input.id);
+      if (index < 0) throw new Error("Unknown campaign.");
+      if (input.updatedAt !== all[index].updatedAt)
+        throw new Error(
+          "This campaign changed in another tab. Reload before saving.",
+        );
+      const saved = campaignSchema.parse({
+        ...input,
+        updatedAt: new Date().toISOString(),
+      });
+      all[index] = saved;
+      storage.setItem(storageKey, JSON.stringify(all));
+      return saved;
+    },
+  };
+}
+===== END src/lib/fundraising/local.ts =====
+
+===== BEGIN src/components/fundraising/FundraisingCampaignBanner.tsx =====
+import {
+  cad,
+  progress,
+  reached,
+  type Campaign,
+} from "../../lib/fundraising/model";
+import MinaretThermometer from "./MinaretThermometer";
+
+function StandardBanner({ campaign: c }: { campaign: Campaign }) {
+  return (
+    <section className="rounded-2xl bg-[#103d33] p-6 text-white">
+      <h2 className="text-2xl font-bold">{c.title}</h2>
+      <p>{c.description}</p>
+      <p className="mt-6 text-xl">
+        {cad(c.raisedAmount)} of {cad(c.goalAmount)}
+      </p>
+      <progress
+        className="my-4 w-full accent-yellow-400"
+        aria-label="Campaign progress"
+        value={progress(c.raisedAmount, c.goalAmount)}
+        max={1}
+      />
+      <ol>
+        {c.milestones.map((m) => (
+          <li key={m.id}>
+            {m.label} ·{" "}
+            {reached(c.raisedAmount, m.amount) ? "Reached" : "Pending"}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+export const templates = {
+  "minaret-thermometer": MinaretThermometer,
+  standard: StandardBanner,
+};
+export default function FundraisingCampaignBanner({
+  campaign,
+}: {
+  campaign: Campaign;
+}) {
+  const Banner = templates[campaign.template];
+  return <Banner campaign={campaign} />;
+}
+===== END src/components/fundraising/FundraisingCampaignBanner.tsx =====
+
+===== BEGIN src/components/fundraising/MinaretThermometer.tsx =====
+"use client";
+import { useId } from "react";
+import Image from "next/image";
+import {
+  cad,
+  progress,
+  reached,
+  type Campaign,
+} from "../../lib/fundraising/model";
+import styles from "./MinaretThermometer.module.css";
+
+// Coordinates in the original 887 × 1774 poster. Keep the printed dates,
+// medallions and rods intact. Only the amount line is variable in each badge.
+const badges = [
+  { x: 520, y: 1143, center: 351, printed: "$300,000", baseline: 1153 },
+  { x: 530, y: 849, center: 358, printed: "$600,000", baseline: 854 },
+  { x: 528, y: 462, center: 358, printed: "$1,000,000", baseline: 478 },
+];
+const divisions = [558, 650, 735, 817, 899, 984, 1067, 1155, 1243, 1332];
+const top = 449,
+  bottom = 1434;
+
+export default function MinaretThermometer({
+  campaign: c,
+}: {
+  campaign: Campaign;
+}) {
+  const id = useId();
+  const total = cad(c.raisedAmount).slice(1);
+  const fraction = progress(c.raisedAmount, c.goalAmount);
+  return (
+    <figure
+      className="relative mx-auto w-full max-w-[560px]"
+      style={{ containerType: "inline-size" }}
+    >
+      <Image
+        src="/masjid_campaign.jpg"
+        alt="WMCC Phase 1. Invest in the first ever Masjid in Waterdown. Total property purchase $2.5 million. Donate at www.wmcc.ca/donate or e-transfer masjid@wmcc.ca."
+        width={887}
+        height={1774}
+        unoptimized
+        priority
+        className="w-full"
+      />
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 887 1774"
+        className="absolute inset-0 w-full"
+      >
+        <defs>
+          <linearGradient id={id + "red"}>
+            <stop stopColor="#880d13" />
+            <stop offset=".28" stopColor="#ed3931" />
+            <stop offset=".7" stopColor="#d91d20" />
+            <stop offset="1" stopColor="#890c10" />
+          </linearGradient>
+          <clipPath id={id + "tube"}>
+            <rect x="122" y={top} width="107" height={bottom - top} rx="53.5" />
+          </clipPath>
+          <mask
+            id={id + "ticks"}
+            maskUnits="userSpaceOnUse"
+            x="122"
+            y={top}
+            width="107"
+            height={bottom - top}
+          >
+            <rect width="887" height="1774" fill="white" />
+            {divisions.map((y) => (
+              <rect
+                key={y}
+                x="122"
+                y={y - 3}
+                width="107"
+                height="6"
+                fill="black"
+              />
+            ))}
+          </mask>
+        </defs>
+        <g clipPath={`url(#${id}tube)`} mask={`url(#${id}ticks)`}>
+          <rect
+            className={styles.fill}
+            style={{ transform: `scaleY(${fraction})` }}
+            x="122"
+            y={top}
+            width="107"
+            height={bottom - top}
+            fill={`url(#${id}red)`}
+          />
+        </g>
+        {c.milestones.map((m, i) => {
+          const b = badges[i];
+          const y = bottom - progress(m.amount, c.goalAmount) * (bottom - top);
+          const done = reached(c.raisedAmount, m.amount);
+          return (
+            <g key={m.id}>
+              <path
+                d={`M229 ${y} H240 L${b.center - 96} ${b.y}`}
+                fill="none"
+                stroke="#c28a18"
+                strokeWidth="4"
+              />
+              <circle
+                cx="229"
+                cy={y}
+                r="6"
+                fill={done ? "#066340" : "#fff5ce"}
+                stroke="#d3981b"
+                strokeWidth="3"
+              />
+              {done && (
+                <g transform={`translate(${b.center + 26} ${b.y - 27})`}>
+                  <circle
+                    r="16"
+                    fill="#096345"
+                    stroke="#ffda65"
+                    strokeWidth="4"
+                  />
+                  <path
+                    d="M-8 0l6 6 11-13"
+                    fill="none"
+                    stroke="white"
+                    strokeWidth="4"
+                  />
+                </g>
+              )}
+              {m.label !== b.printed && (
+                <>
+                  <rect
+                    x={b.x - 114}
+                    y={b.baseline - 33}
+                    width="228"
+                    height="40"
+                    fill="#ffedce"
+                  />
+                  <text
+                    x={b.x}
+                    y={b.baseline}
+                    textAnchor="middle"
+                    fontFamily="Outfit, Arial, sans-serif"
+                    fontWeight="800"
+                    fontSize={Math.min(41, 350 / m.label.length)}
+                    textLength={Math.min(211, m.label.length * 22)}
+                    lengthAdjust="spacingAndGlyphs"
+                  >
+                    {m.label}
+                  </text>
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+      <span
+        aria-hidden="true"
+        className="absolute text-center font-bold leading-none text-[#052d1e]"
+        style={{
+          left: "47%",
+          width: "38%",
+          bottom: "24.5%",
+          fontSize: Math.min(5.25, 59 / total.length) + "cqw",
+        }}
+      >
+        {total}
+      </span>
+      <figcaption className="sr-only">
+        {c.title}. {cad(c.raisedAmount)} raised of {cad(c.goalAmount)}.
+        {c.milestones.map((m) => (
+          <span key={m.id}>
+            {" "}
+            {m.label}{" "}
+            {reached(c.raisedAmount, m.amount) ? "reached" : "pending"}.
+          </span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+===== END src/components/fundraising/MinaretThermometer.tsx =====
+
+===== BEGIN src/components/fundraising/MinaretThermometer.module.css =====
+.fill {
+  transform-origin: bottom;
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: transform 1500ms ease-out;
+  }
+  @starting-style {
+    .fill {
+      transform: scaleY(0) !important;
+    }
+  }
+}
+===== END src/components/fundraising/MinaretThermometer.module.css =====
+
+===== BEGIN tests/fundraising.test.cjs =====
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+const fs = require("node:fs");
+const { renderToStaticMarkup } = require("react-dom/server");
+const React = require("react");
+
+// Compile only in this test process. No generated JS in the source tree.
+require.extensions[".ts"] = require.extensions[".tsx"] = (mod, file) => {
+  const { outputText } = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    fileName: file,
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.CommonJS,
+      esModuleInterop: true,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  });
+  mod._compile(outputText, file);
+};
+require.extensions[".css"] = (mod) => {
+  mod.exports = { fill: "fill" };
+};
+const {
+  progress,
+  cad,
+  reached,
+  campaignSchema,
+} = require("../src/lib/fundraising/model.ts");
+const { localRepository } = require("../src/lib/fundraising/local.ts");
+const Banner =
+  require("../src/components/fundraising/FundraisingCampaignBanner.tsx").default;
+function store() {
+  const map = new Map();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (k, v) => map.set(k, v),
+  };
+}
+test("progress and thresholds", () => {
+  for (const goal of [0, -1, NaN, Infinity]) assert.equal(progress(4, goal), 0);
+  assert.equal(progress(-1, 10), 0);
+  assert.equal(progress(11, 10), 1);
+  assert.equal(progress(425000, 1000000), 0.425);
+  assert.equal(reached(299999, 300000), false);
+  assert.equal(reached(300000, 300000), true);
+  assert.equal(reached(300001, 300000), true);
+  assert.equal(cad(425000), "$425,000");
+  assert.equal(cad(1234.56), "$1,234.56");
+});
+test("updates survive new readers and reject stale drafts", async () => {
+  const storage = store(),
+    repo = localRepository(storage);
+  const [c] = await repo.getCampaigns();
+  assert.equal(c.raisedAmount, 425000);
+  const updated = await repo.updateCampaign({
+    ...c,
+    raisedAmount: 1200000,
+    status: "draft",
+  });
+  assert.deepEqual(await localRepository(storage).getCampaign(c.id), updated);
+  await assert.rejects(repo.updateCampaign(c), /another tab/);
+  assert.equal(await repo.getCampaign("missing"), null);
+});
+test("reject invalid numbers, duplicate IDs and incompatible artwork", async () => {
+  const [c] = await localRepository(store()).getCampaigns();
+  for (const patch of [
+    { goalAmount: 0 },
+    { raisedAmount: -1 },
+    { raisedAmount: Infinity },
+    { raisedAmount: 0.001 },
+    { milestones: [] },
+    { milestones: c.milestones.map((m) => ({ ...m, id: "same" })) },
+  ]) {
+    assert.equal(campaignSchema.safeParse({ ...c, ...patch }).success, false);
+  }
+  assert.equal(
+    campaignSchema.safeParse({ ...c, template: "standard", milestones: [] })
+      .success,
+    true,
+  );
+});
+test("both templates render the selected campaign", async () => {
+  const [c] = await localRepository(store()).getCampaigns();
+  const render = (campaign) =>
+    renderToStaticMarkup(React.createElement(Banner, { campaign }));
+  const poster = render(c);
+  assert.match(poster, /scaleY\(0.425\)/);
+  assert.match(poster, /\$300,000.*reached/);
+  assert.match(poster, /\$600,000.*pending/);
+  assert.match(render({ ...c, raisedAmount: 1500000 }), /scaleY\(1\)/);
+  const standard = render({ ...c, template: "standard" });
+  assert.match(standard, /<progress/);
+  assert.doesNotMatch(standard, /masjid_campaign/);
+});
+===== END tests/fundraising.test.cjs =====
+
+===== BEGIN tests/fundraising-browser.test.cjs =====
+const test = require("node:test");
+const assert = require("node:assert/strict");
+test(
+  "local editor, responsive poster, animation and persisted public preview",
+  { skip: !process.env.WMCC_BROWSER_TEST },
+  async () => {
+    const { chromium } = require("playwright-core");
+    const b = await chromium.launch({ channel: "chrome", headless: true });
+    try {
+      const context = await b.newContext({
+        viewport: { width: 1330, height: 1600 },
+      });
+      await context.route("**/*", (r) =>
+        new URL(r.request().url()).hostname === "localhost"
+          ? r.continue()
+          : r.abort(),
+      );
+      const p = await context.newPage();
+      p.setDefaultTimeout(15000);
+      p.on("pageerror", (e) => console.log(e.message.slice(0, 200)));
+      const url = "http://localhost:3000/dev/fundraising";
+      await p.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+      const fill = p.locator("figure rect[style]");
+      await fill.waitFor();
+      const scale = () =>
+        fill.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).d);
+      assert((await scale()) < 0.425);
+      await p.waitForTimeout(1700);
+      assert.equal(await scale(), 0.425);
+      if (process.env.WMCC_SCREENSHOTS)
+        await p.locator("figure").screenshot({ path: "/tmp/wm-desktop.png" });
+      await p.setViewportSize({ width: 375, height: 1150 });
+      if (process.env.WMCC_SCREENSHOTS)
+        await p.locator("figure").screenshot({ path: "/tmp/wm-mobile.png" });
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await p.goto(url + "/admin");
+      await p.getByText("Edit", { exact: true }).click();
+      assert(
+        await p.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await p.waitForTimeout(1650);
+      const input = p.getByLabel("Amount raised");
+      for (const [v, d] of [
+        ["800000", 0.8],
+        ["100000", 0.1],
+      ]) {
+        await input.fill(v);
+        await p.waitForTimeout(350);
+        const during = await scale();
+        assert(
+          d === 0.8
+            ? during > 0.425 && during < 0.8
+            : during > 0.1 && during < 0.8,
+        );
+        await p.waitForTimeout(1300);
+        assert.equal(await scale(), d);
+      }
+      await p.emulateMedia({ reducedMotion: "reduce" });
+      await input.fill("1200000");
+      assert.equal(await scale(), 1);
+      await p.getByText("Save changes").click();
+      await p.getByText("Saved in this browser.").waitFor();
+      await p.reload();
+      await p.getByText("Preview", { exact: true }).click();
+      await fill.waitFor();
+      assert.equal(await scale(), 1);
+      assert.match(await p.locator("figcaption").innerText(), /1,200,000/);
+    } finally {
+      await b.close();
+    }
+  },
+);
+===== END tests/fundraising-browser.test.cjs =====

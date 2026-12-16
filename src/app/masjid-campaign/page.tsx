@@ -1,12 +1,49 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import banner from "../../../public/community-dua.jpg";
-import CTALink from "../../components/CTALink";
 import CognitoForm from "../../components/cognitoForm";
+import { SITE_ORIGIN } from "../../lib/site";
+
+const title = "Masjid Campaign – A Permanent Home for Waterdown's Muslims";
+
+const description =
+  "Join the Waterdown Muslim Community Centre's Masjid Campaign. Learn about our vision for a permanent home for Waterdown's Muslims and register for our community presentation.";
+
+const canonical = `${SITE_ORIGIN}/masjid-campaign`;
+
+const socialImage = `${SITE_ORIGIN}/masjid-campaign-og.jpg`;
 
 export const metadata: Metadata = {
-  title: "Masjid Campaign",
-  description: "Support the Waterdown Muslim Community Centre’s Masjid Campaign.",
+  title,
+  description,
+
+  alternates: {
+    canonical,
+  },
+
+  openGraph: {
+    type: "website",
+    locale: "en_CA",
+    siteName: "Waterdown Muslim Community Centre",
+    url: canonical,
+    title: `${title} | WMCC`,
+    description,
+    images: [
+      {
+        url: socialImage,
+        width: 1200,
+        height: 630,
+        alt: "WMCC Masjid Campaign – A permanent home for Waterdown's Muslims",
+      },
+    ],
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: `${title} | WMCC`,
+    description,
+    images: [socialImage],
+  },
 };
 
 export default function MasjidCampaign() {
@@ -20,27 +57,25 @@ export default function MasjidCampaign() {
         className="h-auto w-full rounded-2xl"
       />
       <div className="min-w-0">
-        <h1 className="mb-6 text-4xl font-bold sm:text-5xl">Masjid Campaign</h1>
+        <h1 className="text-4xl font-bold sm:text-5xl">WMCC Masjid Campaign</h1>
+        <h2 className="mb-6 text-lg sm:text-2xl">
+          A Centre of Excellence for Our Future. A Permanent Home for Our
+          Community
+        </h2>
         <div className="mb-8 space-y-5 text-lg leading-relaxed">
           <p>Assalamualaikum wa rahmatullahi wa barakatuhu.</p>
           <p>
-            WMCC invites you to an exclusive community presentation on our Masjid
-            campaign. Join us to learn about our vision, latest progress, and
-            plans for a permanent home for Waterdown&apos;s Muslims. You will also
-            have the opportunity to meet the organizing team and get your
-            questions answered.
+            WMCC invites you to an exclusive community presentation on our
+            Masjid campaign. Join us to learn about our vision, latest progress,
+            and plans for a permanent home for Waterdown&apos;s Muslims. You
+            will also have the opportunity to meet the organizing team and get
+            your questions answered.
           </p>
           <p>
             <strong>
               Please note: Registration is limited to 1 person per household.
             </strong>
           </p>
-          <CTALink
-            href="https://app.irm.io/wmcc.ca/masjid"
-            className="block text-center"
-          >
-            Donate to the Masjid Campaign
-          </CTALink>
         </div>
         <CognitoForm formId="16" />
       </div>

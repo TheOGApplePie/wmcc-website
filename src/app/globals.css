@@ -100,13 +100,13 @@ h2 {
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: 1.25rem;
   line-height: 1.5rem;
 }
 
 p {
-  font-size: 1rem;
-  line-height: 1rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
 }
 .bg-secondary-colour-green {
   background-color: var(--secondary-colour-green);

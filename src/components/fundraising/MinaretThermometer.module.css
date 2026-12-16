@@ -1,0 +1,14 @@
+.fill {
+  transform-origin: bottom;
+  transform-box: fill-box;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: transform 1500ms ease-out;
+  }
+  @starting-style {
+    .fill {
+      transform: scaleY(0) !important;
+    }
+  }
+}

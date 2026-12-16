@@ -159,10 +159,7 @@ export default function Header() {
               </div>
             ),
           )}
-          <CTALink
-            href="https://www.zeffy.com/en-CA/donation-form/donate-to-support-our-community-centre"
-            className="text-xl ml-1"
-          >
+          <CTALink href="https://app.irm.io/wmcc.ca" className="text-xl ml-1">
             Donate
           </CTALink>
         </nav>

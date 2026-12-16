@@ -68,10 +68,7 @@ export default function DropdownHeader({
           </li>
         ))}
         <li key="donate" className="p-3 text-center">
-          <CTALink
-            href="https://www.zeffy.com/en-CA/donation-form/donate-to-support-our-community-centre"
-            onClick={onClose}
-          >
+          <CTALink href="https://app.irm.io/wmcc.ca" onClick={onClose}>
             Donate
           </CTALink>
         </li>
