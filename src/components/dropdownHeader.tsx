@@ -26,7 +26,7 @@ export default function DropdownHeader({
   return (
     <nav
       aria-label="Primary"
-      className="md:hidden"
+      className="lg:hidden"
       aria-hidden={!showDropdownMenu}
     >
       <ul
@@ -34,7 +34,7 @@ export default function DropdownHeader({
         ref={menuRef}
         inert={!showDropdownMenu}
         aria-hidden={!showDropdownMenu}
-        className={`z-[9] bg-main-colour-blue md:hidden block left-0 top-full absolute ${
+        className={`z-[9] bg-main-colour-blue lg:hidden block left-0 top-full absolute ${
           showDropdownMenu
             ? "visible translate-y-0 opacity-100"
             : "invisible -translate-y-full opacity-0 pointer-events-none"
@@ -68,10 +68,7 @@ export default function DropdownHeader({
           </li>
         ))}
         <li key="donate" className="p-3 text-center">
-          <CTALink
-            href="https://www.zeffy.com/en-CA/donation-form/donate-to-support-our-community-centre"
-            onClick={onClose}
-          >
+          <CTALink href="https://app.irm.io/wmcc.ca" onClick={onClose}>
             Donate
           </CTALink>
         </li>

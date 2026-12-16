@@ -31,6 +31,7 @@ export default function Header() {
   const headerLinks = [
     { link: "/", title: "Home" },
     { link: "/events", title: "Events" },
+    { link: "/masjid-campaign", title: "Masjid Campaign" },
     { link: "/about", title: "About WMCC" },
     { link: "/contact", title: "Contact" },
     {
@@ -64,7 +65,7 @@ export default function Header() {
   const handleResize = () => {
     const width = window.innerWidth;
     setWindowSize({ width, height: window.innerHeight });
-    if (width > 767) setShowDropdownMenu(false);
+    if (width >= 1024) setShowDropdownMenu(false);
   };
 
   useEffect(() => {
@@ -103,14 +104,14 @@ export default function Header() {
 
         <nav
           aria-label="Primary"
-          className="hidden md:flex flex-1 justify-end items-center"
+          className="hidden lg:flex flex-1 justify-end items-center"
         >
           {headerLinks.map((link) =>
             typeof link.link === "string" ? (
               <Link
                 key={link.title}
                 href={link.link}
-                className={`btn-nav text-xl mx-1 ${isActive(link.link) ? "font-bold text-green-light hover:text-white" : ""}`}
+                className={`btn-nav text-lg xl:text-xl px-2 xl:px-4 mx-1 ${isActive(link.link) ? "font-bold text-green-light hover:text-white" : ""}`}
               >
                 {link.title}
               </Link>
@@ -131,7 +132,7 @@ export default function Header() {
                 <button
                   ref={educationButton}
                   type="button"
-                  className="btn-nav text-xl mx-1"
+                  className="btn-nav text-lg xl:text-xl px-2 xl:px-4 mx-1"
                   aria-expanded={educationOpen}
                   aria-controls="education-links"
                   onClick={() => setEducationOpen((open) => !open)}
@@ -158,15 +159,12 @@ export default function Header() {
               </div>
             ),
           )}
-          <CTALink
-            href="https://www.zeffy.com/en-CA/donation-form/donate-to-support-our-community-centre"
-            className="text-xl ml-1"
-          >
+          <CTALink href="https://app.irm.io/wmcc.ca" className="text-xl ml-1">
             Donate
           </CTALink>
         </nav>
 
-        <div className="flex md:hidden items-center">
+        <div className="flex lg:hidden items-center">
           <button
             className="text-xl p-3 rounded text-white bg-secondary-colour-green"
             onClick={() => setShowDropdownMenu(!showDropdownMenu)}

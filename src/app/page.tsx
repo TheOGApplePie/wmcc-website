@@ -6,16 +6,13 @@ import CTALink from "../components/CTALink";
 import { headers } from "next/headers";
 import HomeAnnouncements from "../components/homeAnnouncements";
 import HomeEvents from "../components/homeEvents";
-import ZeffyDonation from "../components/zeffyDonation";
 
 export default async function Home() {
   const xnonceHeader = (await headers()).get("x-nonce") || "";
   return (
     <div>
       <section>
-        <Suspense
-          fallback={<Loading inline label="Loading announcements…" />}
-        >
+        <Suspense fallback={<Loading inline label="Loading announcements…" />}>
           <HomeAnnouncements />
         </Suspense>
       </section>
@@ -65,24 +62,10 @@ export default async function Home() {
         <div className="border-t-4 w-full px-8 py-14 ">
           <h1 className="text-4xl">Current and upcoming events</h1>
           <Suspense
-            fallback={
-              <Loading inline label="Loading upcoming events…" />
-            }
+            fallback={<Loading inline label="Loading upcoming events…" />}
           >
             <HomeEvents />
           </Suspense>
-        </div>
-      </section>
-      <section>
-        <div className="border-t-4 bg-main-blue text-white">
-          <div className="p-8">
-            <h1 className="text-4xl">
-              Help support the WMCC and donate today!
-            </h1>
-          </div>
-          <div className="sm:p-8 w-full flex items-center justify-center">
-            <ZeffyDonation nonce={xnonceHeader} />
-          </div>
         </div>
       </section>
     </div>
